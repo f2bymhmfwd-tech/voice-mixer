@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>مكسر الصوت الخاص | Pro Voice Mixer & Soundboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #09090b;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(168, 85, 247, 0.12) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(6, 182, 212, 0.12) 0px, transparent 50%);
+            color: #f4f4f5;
+            -webkit-tap-highlight-color: transparent;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: #27272a;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #a855f7, #06b6d4);
+            cursor: pointer;
+            box-shadow: 0 0 12px rgba(168, 85, 247, 0.7);
+            border: 2px solid #ffffff;
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.2);
+        }
+        .glass-card {
+            background: rgba(24, 24, 27, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+        }
+        .preset-btn.active {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.3), rgba(6, 182, 212, 0.3));
+            border-color: #a855f7;
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.35);
+            color: #fff;
+        }
+        .pulse-ring {
+            animation: pulseRing 2s infinite;
+        }
+        @keyframes pulseRing {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+            70% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-12 antialiased selection:bg-purple-500 selection:text-white">
+
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl bg-zinc-900/95 border border-purple-500/50 text-white text-sm font-bold shadow-2xl flex items-center gap-2 transition-all">
+        <i id="toast-icon" class="fa-solid fa-circle-info text-cyan-400"></i>
+        <span id="toast-text">تم بنجاح</span>
+    </div>
+
+    <div class="max-w-xl mx-auto px-4 pt-5 space-y-5">
+        <header class="glass-card rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-purple-500/20">
+                        <i class="fa-solid fa-sliders text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-extrabold bg-gradient-to-l from-purple-400 to-cyan-400 bg-clip-text text-transparent">
+                            مكسر الصوت الخاص
+                        </h1>
+                        <p class="text-xs text-zinc-400">استوديو تعديل الصوت ولوحة المؤثرات</p>
+                    </div>
+                </div>
+                <span id="status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-zinc-800 text-zinc-400 border border-zinc-700 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-zinc-500"></span>
+                    متوقف
+                </span>
+            </div>
+
+            <div class="relative w-full h-24 rounded-2xl bg-black/60 border border-zinc-800 overflow-hidden">
+                <canvas id="visualizer" class="w-full h-full block"></canvas>
+                <div id="visualizer-placeholder" class="absolute inset-0 flex items-center justify-center text-xs text-zinc-500 pointer-events-none">
+                    شغّل المايك أو اضغط مؤثر صوتي لرؤية الموجات
+                </div>
+            </div>
+        </header>
+
+        <section class="glass-card rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold flex items-center gap-2 text-zinc-100">
+                    <i class="fa-solid fa-microphone-lines text-purple-400"></i>
+                    التحكم بالمايكروفون
+                </h2>
+            </div>
+
+            <button id="mic-toggle-btn" class="w-full py-4 rounded-2xl font-extrabold text-lg flex items-center justify-center gap-3 transition-all active:scale-95 bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white shadow-lg shadow-purple-600/30">
+                <i id="mic-icon" class="fa-solid fa-microphone text-xl"></i>
+                <span id="mic-text">تشغيل المايك</span>
+            </button>
+
+            <div id="mic-error-box" class="hidden p-3.5 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs text-red-200 leading-relaxed space-y-1.5">
+                <p class="font-bold text-red-400 flex items-center gap-1.5">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    تم منع الوصول للمايكروفون (NotAllowedError)
+                </p>
+                <p>
+                    غالباً يحدث هذا داخل <strong>نافذة المعاينة (Preview)</strong> لأن المتصفح يمنع صلاحية المايك داخل الإطارات المدمجة.
+                </p>
+                <p class="text-zinc-300">
+                    <strong>الحل:</strong> افتح الرابط مباشرة في متصفحك (Chrome أو Safari) واسمح بصلاحية المايكروفون.
+                </p>
+                <p class="text-cyan-300">
+                    * يمكنك الاستمرار باستخدام <strong>المؤثرات الجاهزة والأغاني</strong> بالأسفل بشكل طبيعي بدون مايك.
+                </p>
+            </div>
+
+            <div class="flex items-center justify-between p-3.5 rounded-2xl bg-zinc-900/90 border border-zinc-800">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-headphones text-cyan-400 text-lg"></i>
+                    <div>
+                        <p class="text-sm font-bold text-zinc-200">سماع صوتي (Monitor)</p>
+                        <p class="text-[11px] text-amber-400/90">استخدم سماعة رأس لتجنب صفير الصدى</p>
+                    </div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="monitor-toggle" class="sr-only peer" checked>
+                    <div class="w-12 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:-translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gradient-to-l peer-checked:from-purple-500 peer-checked:to-cyan-500"></div>
+                </label>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-zinc-900/90 border border-zinc-800 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-shield-cat text-emerald-400 text-lg"></i>
+                        <div>
+                            <p class="text-sm font-bold text-zinc-200">عزل الصوت والضوضاء</p>
+                            <p class="text-[11px] text-zinc-400">يكتم صوت المكيف والضجيج تلقائياً وقت السكوت</p>
+                        </div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="noise-iso-toggle" class="sr-only peer">
+                        <div class="w-12 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:-translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gradient-to-l peer-checked:from-emerald-500 peer-checked:to-cyan-500"></div>
+                    </label>
+                </div>
+                <div id="noise-iso-controls" class="hidden space-y-1">
+                    <div class="flex justify-between text-xs font-bold">
+                        <span class="text-zinc-400">قوة العزل (Threshold)</span>
+                        <span id="iso-val" class="text-emerald-400">35%</span>
+                    </div>
+                    <input type="range" id="iso-slider" min="5" max="80" value="35">
+                </div>
+            </div>
+        </section>
+
+        <section class="glass-card rounded-3xl p-5 space-y-5">
+            <h2 class="text-base font-bold flex items-center gap-2 text-zinc-100">
+                <i class="fa-solid fa-wand-magic-sparkles text-cyan-400"></i>
+                تغيير الصوت والفلاتر
+            </h2>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <button data-preset="normal" class="preset-btn active p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm font-bold text-zinc-300 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-user"></i> طبيعي
+                </button>
+                <button data-preset="girl" class="preset-btn p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm font-bold text-zinc-300 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-venus text-pink-400"></i> صوت بنت
+                </button>
+                <button data-preset="baby" class="preset-btn p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm font-bold text-zinc-300 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-baby text-yellow-300"></i> طفل / سنجاب
+                </button>
+                <button data-preset="robot" class="preset-btn p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm font-bold text-zinc-300 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-robot text-cyan-400"></i> روبوت (فيفاين)
+                </button>
+                <button data-preset="monster" class="preset-btn p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm font-bold text-zinc-300 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-ghost text-red-500"></i> وحش / عملاق
+                </button>
+                <button data-preset="muffled" class="preset-btn p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm font-bold text-zinc-300 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-volume-xmark text-orange-400"></i> كبير ومو واضح
+                </button>
+                <button data-preset="deep" class="preset-btn p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm font-bold text-zinc-300 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-mars text-blue-400"></i> عميق / فخم
+                </button>
+                <button data-preset="radio" class="preset-btn p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm font-bold text-zinc-300 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-radio text-amber-400"></i> إذاعة / راديو
+                </button>
+                <button data-preset="echo" class="preset-btn p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm font-bold text-zinc-300 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-meteor text-purple-400"></i> صدى قوي
+                </button>
+                <button data-preset="alien" class="preset-btn p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm font-bold text-zinc-300 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-user-astronaut text-lime-400"></i> فضائي
+                </button>
+                <button data-preset="phone" class="preset-btn p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm font-bold text-zinc-300 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-phone text-emerald-400"></i> هاتفي / مكالمة
+                </button>
+                <button data-preset="cave" class="preset-btn p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm font-bold text-zinc-300 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-mountain text-indigo-400"></i> كهف / مغارة
+                </button>
+                <button data-preset="demon" class="preset-btn p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm font-bold text-zinc-300 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-fire text-rose-500"></i> شيطاني
+                </button>
+                <button data-preset="trump" class="preset-btn p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm font-bold text-zinc-300 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-microphone-stand text-sky-400"></i> خطابي / ترامب
+                </button>
+                <button data-preset="boost" class="preset-btn p-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm font-bold text-zinc-300 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-bolt-lightning text-yellow-400"></i> مضخّم جداً
+                </button>
+            </div>
+
+            <div class="flex gap-2 pt-1">
+                <input id="preset-name-input" type="text" placeholder="اسم الفلتر الجديد لحفظه..." class="flex-1 bg-black/40 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 transition">
+                <button id="save-preset-btn" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center gap-1.5 active:scale-95 transition shrink-0">
+                    <i class="fa-solid fa-floppy-disk"></i> حفظ الفلتر
+                </button>
+            </div>
+            <div id="saved-presets-grid" class="flex flex-wrap gap-2"></div>
+
+            <div class="space-y-4 pt-2">
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs font-bold">
+                        <span class="text-zinc-300"><i class="fa-solid fa-volume-high text-purple-400 ml-1"></i> ارتفاع الصوت (Gain)</span>
+                        <span id="gain-val" class="text-cyan-400">100%</span>
+                    </div>
+                    <input type="range" id="gain-slider" min="0" max="350" value="100">
+                </div>
+
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs font-bold">
+                        <span class="text-zinc-300"><i class="fa-solid fa-wave-square text-pink-400 ml-1"></i> نبرة الصوت (حدة / ثخانة)</span>
+                        <span id="tone-val" class="text-cyan-400">طبيعي</span>
+                    </div>
+                    <input type="range" id="tone-slider" min="-100" max="100" value="0">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs font-bold">
+                            <span class="text-zinc-300"><i class="fa-solid fa-clock-rotate-left text-cyan-400 ml-1"></i> زمن الصدى (Delay)</span>
+                            <span id="delay-val" class="text-cyan-400">0.00 ث</span>
+                        </div>
+                        <input type="range" id="delay-slider" min="0" max="80" value="0">
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs font-bold">
+                            <span class="text-zinc-300"><i class="fa-solid fa-repeat text-purple-400 ml-1"></i> تكرار الصدى (Feedback)</span>
+                            <span id="feedback-val" class="text-cyan-400">0%</span>
+                        </div>
+                        <input type="range" id="feedback-slider" min="0" max="85" value="0">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="glass-card rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold flex items-center gap-2 text-zinc-100">
+                    <i class="fa-solid fa-music text-purple-400"></i>
+                    مشغل الأغاني وأصوات المشاهير
+                </h2>
+                <button id="stop-all-btn" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30 active:scale-95 transition">
+                    <i class="fa-solid fa-stop ml-1"></i> إيقاف الكل
+                </button>
+            </div>
+
+            <div class="space-y-1.5 p-3 rounded-2xl bg-zinc-900/70 border border-zinc-800">
+                <div class="flex justify-between text-xs font-bold">
+                    <span class="text-zinc-300"><i class="fa-solid fa-headphones-simple text-cyan-400 ml-1"></i> مستوى صوت الأغاني والمؤثرات</span>
+                    <span id="sfx-vol-val" class="text-cyan-400">85%</span>
+                </div>
+                <input type="range" id="sfx-vol-slider" min="0" max="150" value="85">
+            </div>
+
+            <label for="audio-upload" class="cursor-pointer w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-purple-500/50 bg-purple-500/10 hover:bg-purple-500/20 transition flex items-center justify-center gap-2.5 text-sm font-bold text-purple-200 active:scale-98">
+                <i class="fa-solid fa-cloud-arrow-up text-lg text-cyan-400"></i>
+                إضافة أغنية أو صوت مشهور (MP3 / WAV)
+                <input type="file" id="audio-upload" accept="audio/*" multiple class="hidden">
+            </label>
+
+            <div class="p-3.5 rounded-2xl bg-zinc-900/90 border border-zinc-800 space-y-3">
+                <p class="text-xs text-zinc-300 font-bold flex items-center gap-2">
+                    <i class="fa-brands fa-youtube text-red-500 text-base"></i>
+                    تشغيل مقطع من رابط يوتيوب
+                </p>
+                <div class="flex gap-2">
+                    <input id="yt-url-input" type="url" placeholder="الصق رابط اليوتيوب هنا..." class="flex-1 bg-black/50 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-red-500 transition">
+                    <button id="yt-play-btn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold flex items-center gap-1.5 active:scale-95 transition shrink-0">
+                        <i class="fa-solid fa-play"></i> تشغيل
+                    </button>
+                    <button id="yt-close-btn" class="hidden px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-bold active:scale-95 transition shrink-0">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="yt-player-wrap" class="hidden w-full aspect-video rounded-xl overflow-hidden bg-black border border-zinc-800">
+                    <iframe id="yt-iframe" class="w-full h-full" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+                </div>
+            </div>
+
+            <div>
+                <p class="text-xs text-zinc-400 font-bold mb-2">مؤثرات فورية جاهزة:</p>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    <button onclick="playBuiltInSFX('horn')" class="p-3 rounded-2xl bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-700 hover:border-amber-400 text-sm font-bold flex flex-col items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-bullhorn text-amber-400 text-lg"></i>
+                        <span>بوق <kbd class="text-[10px] text-zinc-400 font-mono">[1]</kbd></span>
+                    </button>
+                    <button onclick="playBuiltInSFX('whistle')" class="p-3 rounded-2xl bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-700 hover:border-cyan-400 text-sm font-bold flex flex-col items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-wind text-cyan-400 text-lg"></i>
+                        <span>صفارة <kbd class="text-[10px] text-zinc-400 font-mono">[2]</kbd></span>
+                    </button>
+                    <button onclick="playBuiltInSFX('hype')" class="p-3 rounded-2xl bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-700 hover:border-purple-400 text-sm font-bold flex flex-col items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-bolt text-purple-400 text-lg"></i>
+                        <span>نغمة حماسية <kbd class="text-[10px] text-zinc-400 font-mono">[3]</kbd></span>
+                    </button>
+                    <button onclick="playBuiltInSFX('notify')" class="p-3 rounded-2xl bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-700 hover:border-emerald-400 text-sm font-bold flex flex-col items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-bell text-emerald-400 text-lg"></i>
+                        <span>إشعار <kbd class="text-[10px] text-zinc-400 font-mono">[4]</kbd></span>
+                    </button>
+                    <button onclick="playBuiltInSFX('ring')" class="p-3 rounded-2xl bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-700 hover:border-green-400 text-sm font-bold flex flex-col items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-phone-volume text-green-400 text-lg"></i>
+                        <span>جوال يرن <kbd class="text-[10px] text-zinc-400 font-mono">[5]</kbd></span>
+                    </button>
+                    <button onclick="playBuiltInSFX('robot_fx')" class="p-3 rounded-2xl bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-700 hover:border-cyan-400 text-sm font-bold flex flex-col items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-robot text-cyan-400 text-lg"></i>
+                        <span>تأثير روبوت <kbd class="text-[10px] text-zinc-400 font-mono">[6]</kbd></span>
+                    </button>
+                    <button onclick="playBuiltInSFX('alarm')" class="p-3 rounded-2xl bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-700 hover:border-red-500 text-sm font-bold flex flex-col items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-siren-on text-red-500 text-lg"></i>
+                        <span>إنذار <kbd class="text-[10px] text-zinc-400 font-mono">[7]</kbd></span>
+                    </button>
+                    <button onclick="playBuiltInSFX('laser')" class="p-3 rounded-2xl bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-700 hover:border-pink-400 text-sm font-bold flex flex-col items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-crosshairs text-pink-400 text-lg"></i>
+                        <span>ليزر <kbd class="text-[10px] text-zinc-400 font-mono">[8]</kbd></span>
+                    </button>
+                    <button onclick="playBuiltInSFX('drum')" class="p-3 rounded-2xl bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-700 hover:border-orange-400 text-sm font-bold flex flex-col items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-drum text-orange-400 text-lg"></i>
+                        <span>طبل ثقيل <kbd class="text-[10px] text-zinc-400 font-mono">[9]</kbd></span>
+                    </button>
+                    <button onclick="playBuiltInSFX('laugh')" class="p-3 rounded-2xl bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-700 hover:border-yellow-400 text-sm font-bold flex flex-col items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-face-laugh-beam text-yellow-400 text-lg"></i>
+                        <span>ضحكة آلية <kbd class="text-[10px] text-zinc-400 font-mono">[0]</kbd></span>
+                    </button>
+                    <button onclick="playBuiltInSFX('boom')" class="p-3 rounded-2xl bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-700 hover:border-rose-500 text-sm font-bold flex flex-col items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-bomb text-rose-500 text-lg"></i>
+                        <span>انفجار <kbd class="text-[10px] text-zinc-400 font-mono">[q]</kbd></span>
+                    </button>
+                    <button onclick="playBuiltInSFX('riser')" class="p-3 rounded-2xl bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-700 hover:border-indigo-400 text-sm font-bold flex flex-col items-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-arrow-trend-up text-indigo-400 text-lg"></i>
+                        <span>تصاعد <kbd class="text-[10px] text-zinc-400 font-mono">[e]</kbd></span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="custom-clips-section" class="hidden space-y-2 pt-2">
+                <p class="text-xs text-zinc-400 font-bold">مقاطعك المضافة:</p>
+                <div id="custom-clips-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            </div>
+        </section>
+
+        <footer class="rounded-3xl p-4 bg-zinc-900/80 border border-zinc-800/80 text-xs leading-relaxed text-zinc-400 space-y-2">
+            <div class="flex items-center gap-2 text-cyan-400 font-bold">
+                <i class="fa-solid fa-circle-info"></i>
+                <span>كيف تشغل الصوت في الألعاب أو الديسكورد؟</span>
+            </div>
+            <p>
+                هذا المكسر يعمل محلياً داخل المتصفح. لتوصيل الصوت إلى <strong>الديسكورد أو الألعاب على البيسي</strong>، ثبّت برنامج كابل صوتي افتراضي (مثل <strong>VB-Cable</strong>) واجعل مخرج الصوت في المتصفح/الويندوز هو الكابل، واختر الكابل كمايكروفون داخل اللعبة.
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        let audioCtx = null;
+        let analyser = null;
+        let micStream = null;
+        let micSource = null;
+
+        let micGainNode = null;
+        let lowFilter = null;
+        let highFilter = null;
+        let bandFilter = null;
+        let robotOsc = null;
+        let robotDepth = null;
+        let monsterDrive = null;
+        let noiseGateGain = null;
+        let gateAnalyser = null;
+        let gateInterval = null;
+        let delayNode = null;
+        let feedbackGain = null;
+        let wetGain = null;
+        let monitorGain = null;
+
+        let sfxMasterGain = null;
+        let activeAudioElements = new Set();
+        let customClips = [];
+        let isMicOn = false;
+
+        const micToggleBtn = document.getElementById('mic-toggle-btn');
+        const micIcon = document.getElementById('mic-icon');
+        const micText = document.getElementById('mic-text');
+        const statusBadge = document.getElementById('status-badge');
+        const monitorToggle = document.getElementById('monitor-toggle');
+        const visualizerCanvas = document.getElementById('visualizer');
+        const visualizerCtx = visualizerCanvas.getContext('2d');
+        const visualizerPlaceholder = document.getElementById('visualizer-placeholder');
+
+        const gainSlider = document.getElementById('gain-slider');
+        const gainVal = document.getElementById('gain-val');
+        const toneSlider = document.getElementById('tone-slider');
+        const toneVal = document.getElementById('tone-val');
+        const delaySlider = document.getElementById('delay-slider');
+        const delayVal = document.getElementById('delay-val');
+        const feedbackSlider = document.getElementById('feedback-slider');
+        const feedbackVal = document.getElementById('feedback-val');
+        const sfxVolSlider = document.getElementById('sfx-vol-slider');
+        const sfxVolVal = document.getElementById('sfx-vol-val');
+
+        const audioUpload = document.getElementById('audio-upload');
+        const customClipsSection = document.getElementById('custom-clips-section');
+        const customClipsGrid = document.getElementById('custom-clips-grid');
+        const stopAllBtn = document.getElementById('stop-all-btn');
+        const noiseIsoToggle = document.getElementById('noise-iso-toggle');
+        const noiseIsoControls = document.getElementById('noise-iso-controls');
+        const isoSlider = document.getElementById('iso-slider');
+        const isoVal = document.getElementById('iso-val');
+        const presetNameInput = document.getElementById('preset-name-input');
+        const savePresetBtn = document.getElementById('save-preset-btn');
+        const savedPresetsGrid = document.getElementById('saved-presets-grid');
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const text = document.getElementById('toast-text');
+            const icon = document.getElementById('toast-icon');
+            text.textContent = msg;
+            icon.className = isError 
+                ? 'fa-solid fa-triangle-exclamation text-red-400' 
+                : 'fa-solid fa-circle-check text-emerald-400';
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        function makeDistortionCurve(amount) {
+            const samples = 44100;
+            const curve = new Float32Array(samples);
+            if (!amount || amount <= 0) {
+                for (let i = 0; i < samples; ++i) curve[i] = (i * 2) / samples - 1;
+                return curve;
+            }
+            const deg = Math.PI / 180;
+            for (let i = 0; i < samples; ++i) {
+                const x = (i * 2) / samples - 1;
+                curve[i] = ((3 + amount) * x * 20 * deg) / (Math.PI + amount * Math.abs(x));
+            }
+            return curve;
+        }
+
+        function initAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 128;
+
+                sfxMasterGain = audioCtx.createGain();
+                sfxMasterGain.gain.value = sfxVolSlider.value / 100;
+                sfxMasterGain.connect(analyser);
+                sfxMasterGain.connect(audioCtx.destination);
+
+                micGainNode = audioCtx.createGain();
+                micGainNode.gain.value = gainSlider.value / 100;
+
+                lowFilter = audioCtx.createBiquadFilter();
+                lowFilter.type = 'lowshelf';
+                lowFilter.frequency.value = 320;
+
+                highFilter = audioCtx.createBiquadFilter();
+                highFilter.type = 'highshelf';
+                highFilter.frequency.value = 2600;
+
+                bandFilter = audioCtx.createBiquadFilter();
+                bandFilter.type = 'allpass';
+
+                robotOsc = audioCtx.createOscillator();
+                robotOsc.type = 'sine';
+                robotOsc.frequency.value = 55;
+                robotDepth = audioCtx.createGain();
+                robotDepth.gain.value = 0;
+                robotOsc.connect(robotDepth);
+                robotDepth.connect(micGainNode.gain);
+                robotOsc.start();
+
+                monsterDrive = audioCtx.createWaveShaper();
+                monsterDrive.oversample = '4x';
+                monsterDrive.curve = makeDistortionCurve(0);
+
+                noiseGateGain = audioCtx.createGain();
+                noiseGateGain.gain.value = 1;
+                gateAnalyser = audioCtx.createAnalyser();
+                gateAnalyser.fftSize = 256;
+
+                delayNode = audioCtx.createDelay(1.0);
+                delayNode.delayTime.value = delaySlider.value / 100;
+
+                feedbackGain = audioCtx.createGain();
+                feedbackGain.gain.value = feedbackSlider.value / 100;
+
+                wetGain = audioCtx.createGain();
+                wetGain.gain.value = 0.0;
+
+                monitorGain = audioCtx.createGain();
+                monitorGain.gain.value = monitorToggle.checked ? 1 : 0;
+
+                micGainNode.connect(gateAnalyser);
+                micGainNode.connect(noiseGateGain);
+                noiseGateGain.connect(lowFilter);
+                lowFilter.connect(highFilter);
+                highFilter.connect(bandFilter);
+                bandFilter.connect(monsterDrive);
+
+                startNoiseGateLoop();
+
+                monsterDrive.connect(analyser);
+                monsterDrive.connect(monitorGain);
+
+                monsterDrive.connect(delayNode);
+                delayNode.connect(feedbackGain);
+                feedbackGain.connect(delayNode);
+                delayNode.connect(wetGain);
+                wetGain.connect(analyser);
+                wetGain.connect(monitorGain);
+
+                monitorGain.connect(audioCtx.destination);
+
+                startVisualizer();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function resizeCanvas() {
+            const rect = visualizerCanvas.parentElement.getBoundingClientRect();
+            visualizerCanvas.width = rect.width;
+            visualizerCanvas.height = rect.height;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function startVisualizer() {
+            visualizerPlaceholder.classList.add('hidden');
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+
+            function draw() {
+                requestAnimationFrame(draw);
+                analyser.getByteFrequencyData(dataArray);
+
+                const w = visualizerCanvas.width;
+                const h = visualizerCanvas.height;
+                visualizerCtx.clearRect(0, 0, w, h);
+
+                const barWidth = (w / bufferLength) * 1.4;
+                let x = 0;
+
+                for (let i = 0; i < bufferLength; i++) {
+                    const barHeight = (dataArray[i] / 255) * (h - 8);
+                    const grad = visualizerCtx.createLinearGradient(0, h, 0, h - barHeight);
+                    grad.addColorStop(0, '#a855f7');
+                    grad.addColorStop(1, '#06b6d4');
+
+                    visualizerCtx.fillStyle = grad;
+                    const y = h - barHeight;
+                    visualizerCtx.beginPath();
+                    visualizerCtx.roundRect(x, y, Math.max(barWidth - 2, 2), Math.max(barHeight, 2), 4);
+                    visualizerCtx.fill();
+
+                    x += barWidth;
+                }
+            }
+            draw();
+        }
+
+        const micErrorBox = document.getElementById('mic-error-box');
+        micToggleBtn.addEventListener('click', async () => {
+            initAudioContext();
+            if (!isMicOn) {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    micErrorBox.classList.remove('hidden');
+                    showToast('المتصفح أو المعاينة لا تدعم المايك في هذا الوضع', true);
+                    return;
+                }
+                try {
+                    micStream = await navigator.mediaDevices.getUserMedia({
+                        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false }
+                    });
+                    micErrorBox.classList.add('hidden');
+                    micSource = audioCtx.createMediaStreamSource(micStream);
+                    micSource.connect(micGainNode);
+
+                    isMicOn = true;
+                    micToggleBtn.className = "w-full py-4 rounded-2xl font-extrabold text-lg flex items-center justify-center gap-3 transition-all active:scale-95 bg-red-600 hover:bg-red-500 text-white shadow-lg pulse-ring";
+                    micIcon.className = "fa-solid fa-microphone-slash text-xl";
+                    micText.textContent = "إيقاف المايك";
+                    statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> المايك شغال';
+                    statusBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5";
+                    showToast('تم تشغيل المايك بنجاح');
+                } catch (err) {
+                    micErrorBox.classList.remove('hidden');
+                    showToast('تعذر الوصول للمايكروفون أو تم حظره', true);
+                }
+            } else {
+                if (micSource) { micSource.disconnect(); micSource = null; }
+                if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+                isMicOn = false;
+                micToggleBtn.className = "w-full py-4 rounded-2xl font-extrabold text-lg flex items-center justify-center gap-3 transition-all active:scale-95 bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white shadow-lg shadow-purple-600/30";
+                micIcon.className = "fa-solid fa-microphone text-xl";
+                micText.textContent = "تشغيل المايك";
+                statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-zinc-500"></span> متوقف';
+                statusBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-zinc-800 text-zinc-400 border border-zinc-700 flex items-center gap-1.5";
+                showToast('تم إيقاف المايك');
+            }
+        });
+
+        monitorToggle.addEventListener('change', () => {
+            if (monitorGain && audioCtx) {
+                monitorGain.gain.setTargetAtTime(monitorToggle.checked ? 1 : 0, audioCtx.currentTime, 0.03);
+            }
+        });
+
+        noiseIsoToggle.addEventListener('change', () => {
+            noiseIsoControls.classList.toggle('hidden', !noiseIsoToggle.checked);
+            if (!noiseIsoToggle.checked && noiseGateGain && audioCtx) {
+                noiseGateGain.gain.setTargetAtTime(1, audioCtx.currentTime, 0.04);
+            }
+        });
+        isoSlider.addEventListener('input', () => { isoVal.textContent = isoSlider.value + '%'; });
+
+        function startNoiseGateLoop() {
+            if (gateInterval) clearInterval(gateInterval);
+            const data = new Uint8Array(128);
+            gateInterval = setInterval(() => {
+                if (!noiseIsoToggle.checked || !gateAnalyser || !noiseGateGain || !audioCtx) return;
+                gateAnalyser.getByteTimeDomainData(data);
+                let sum = 0;
+                for (let i = 0; i < data.length; i++) {
+                    const v = (data[i] - 128) / 128;
+                    sum += v * v;
+                }
+                const rms = Math.sqrt(sum / data.length);
+                const threshold = (Number(isoSlider.value) / 100) * 0.18;
+                const targetGain = rms >= threshold ? 1 : 0.04;
+                noiseGateGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, rms >= threshold ? 0.015 : 0.09);
+            }, 30);
+        }
+
+        function applyTone(val) {
+            if (!lowFilter || !highFilter || !audioCtx) return;
+            const t = Number(val);
+            if (t > 0) {
+                lowFilter.gain.setTargetAtTime(-(t * 0.16), audioCtx.currentTime, 0.05);
+                highFilter.gain.setTargetAtTime(t * 0.22, audioCtx.currentTime, 0.05);
+                toneVal.textContent = `حاد +${t}%`;
+            } else if (t < 0) {
+                lowFilter.gain.setTargetAtTime(Math.abs(t) * 0.2, audioCtx.currentTime, 0.05);
+                highFilter.gain.setTargetAtTime(t * 0.14, audioCtx.currentTime, 0.05);
+                toneVal.textContent = `عميق ${t}%`;
+            } else {
+                lowFilter.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+                highFilter.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+                toneVal.textContent = 'طبيعي';
+            }
+        }
+
+        function updateEcho() {
+            const d = Number(delaySlider.value) / 100;
+            const f = Number(feedbackSlider.value) / 100;
+            delayVal.textContent = d.toFixed(2) + ' ث';
+            feedbackVal.textContent = Math.round(f * 100) + '%';
+            if (delayNode && feedbackGain && wetGain && audioCtx) {
+                delayNode.delayTime.setTargetAtTime(d, audioCtx.currentTime, 0.05);
+                feedbackGain.gain.setTargetAtTime(f, audioCtx.currentTime, 0.05);
+                wetGain.gain.setTargetAtTime(d > 0.01 ? 0.65 : 0, audioCtx.currentTime, 0.05);
+            }
+        }
+
+        gainSlider.addEventListener('input', () => {
+            gainVal.textContent = gainSlider.value + '%';
+            if (micGainNode && audioCtx) micGainNode.gain.setTargetAtTime(gainSlider.value / 100, audioCtx.currentTime, 0.04);
+        });
+        toneSlider.addEventListener('input', () => { initAudioContext(); applyTone(toneSlider.value); });
+        delaySlider.addEventListener('input', () => { initAudioContext(); updateEcho(); });
+        feedbackSlider.addEventListener('input', () => { initAudioContext(); updateEcho(); });
+        sfxVolSlider.addEventListener('input', () => {
+            sfxVolVal.textContent = sfxVolSlider.value + '%';
+            if (sfxMasterGain && audioCtx) sfxMasterGain.gain.setTargetAtTime(sfxVolSlider.value / 100, audioCtx.currentTime, 0.04);
+        });
+
+        const presetConfigs = {
+            normal:  { tone: 0,    delay: 0,  feedback: 0,  radio: false, robot: 0,    robotFreq: 55,  drive: 0,   gain: 100, lowFreq: 320, highFreq: 2600 },
+            girl:    { tone: 100,  delay: 2,  feedback: 8,  radio: false, robot: 0,    robotFreq: 55,  drive: 0,   gain: 135, lowFreq: 520, highFreq: 3000 },
+            baby:    { tone: 100,  delay: 0,  feedback: 0,  radio: false, robot: 0,    robotFreq: 55,  drive: 0,   gain: 145, lowFreq: 680, highFreq: 3800 },
+            robot:   { tone: 35,   delay: 4,  feedback: 25, radio: true,  robot: 0.9,  robotFreq: 65,  drive: 10,  gain: 135, lowFreq: 320, highFreq: 2400 },
+            monster: { tone: -100, delay: 4,  feedback: 18, radio: false, robot: 0.75, robotFreq: 34,  drive: 260, gain: 350, lowFreq: 190, highFreq: 1100 },
+            muffled: { tone: -100, delay: 2,  feedback: 10, radio: false, robot: 0.55, robotFreq: 28,  drive: 340, gain: 350, lowFreq: 160, highFreq: 750 },
+            deep:    { tone: -85,  delay: 4,  feedback: 18, radio: false, robot: 0,    robotFreq: 55,  drive: 25,  gain: 150, lowFreq: 260, highFreq: 2100 },
+            radio:   { tone: 45,   delay: 0,  feedback: 0,  radio: true,  robot: 0,    robotFreq: 55,  drive: 35,  gain: 145, lowFreq: 320, highFreq: 2600 },
+            echo:    { tone: 10,   delay: 45, feedback: 68, radio: false, robot: 0,    robotFreq: 55,  drive: 0,   gain: 115, lowFreq: 320, highFreq: 2600 },
+            alien:   { tone: 75,   delay: 24, feedback: 52, radio: false, robot: 1.15, robotFreq: 190, drive: 45,  gain: 140, lowFreq: 420, highFreq: 3200 },
+            phone:   { tone: 60,   delay: 0,  feedback: 0,  radio: true,  robot: 0,    robotFreq: 55,  drive: 85,  gain: 165, lowFreq: 550, highFreq: 2200 },
+            cave:    { tone: -35,  delay: 58, feedback: 74, radio: false, robot: 0,    robotFreq: 55,  drive: 15,  gain: 130, lowFreq: 240, highFreq: 1800 },
+            demon:   { tone: -100, delay: 22, feedback: 45, radio: false, robot: 0.95, robotFreq: 24,  drive: 320, gain: 350, lowFreq: 170, highFreq: 1350 },
+            trump:   { tone: 25,   delay: 6,  feedback: 12, radio: true,  robot: 0,    robotFreq: 55,  drive: 95,  gain: 195, lowFreq: 380, highFreq: 2500 },
+            boost:   { tone: 20,   delay: 3,  feedback: 8,  radio: false, robot: 0,    robotFreq: 55,  drive: 180, gain: 350, lowFreq: 280, highFreq: 2900 }
+        };
+
+        function applyPresetConfig(preset) {
+            initAudioContext();
+            toneSlider.value = preset.tone;
+            delaySlider.value = preset.delay;
+            feedbackSlider.value = preset.feedback;
+            gainSlider.value = preset.gain;
+            gainVal.textContent = preset.gain + '%';
+
+            micGainNode.gain.setTargetAtTime(preset.gain / 100, audioCtx.currentTime, 0.05);
+            lowFilter.frequency.setTargetAtTime(preset.lowFreq || 320, audioCtx.currentTime, 0.05);
+            highFilter.frequency.setTargetAtTime(preset.highFreq || 2600, audioCtx.currentTime, 0.05);
+            if (preset.radio) {
+                bandFilter.type = 'bandpass';
+                bandFilter.frequency.value = 1200;
+                bandFilter.Q.value = 1.6;
+            } else {
+                bandFilter.type = 'allpass';
+            }
+            robotOsc.frequency.setTargetAtTime(preset.robotFreq || 55, audioCtx.currentTime, 0.05);
+            robotDepth.gain.setTargetAtTime(preset.robot || 0, audioCtx.currentTime, 0.05);
+            monsterDrive.curve = makeDistortionCurve(preset.drive || 0);
+            applyTone(preset.tone);
+            updateEcho();
+        }
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const preset = presetConfigs[btn.dataset.preset];
+                if (preset) applyPresetConfig(preset);
+            });
+        });
+
+        let savedPresets = JSON.parse(localStorage.getItem('vm_saved_presets') || '[]');
+        function renderSavedPresets() {
+            savedPresetsGrid.innerHTML = '';
+            savedPresets.forEach((p, idx) => {
+                const wrap = document.createElement('div');
+                wrap.className = 'flex items-center gap-1 bg-zinc-900 border border-purple-500/40 rounded-xl px-2.5 py-1 text-xs font-bold text-purple-200';
+                const applyBtn = document.createElement('button');
+                applyBtn.textContent = p.name;
+                applyBtn.onclick = () => { applyPresetConfig(p.config); showToast(`تم تفعيل: ${p.name}`); };
+                const delBtn = document.createElement('button');
+                delBtn.className = 'text-zinc-500 hover:text-red-400 mr-1';
+                delBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                delBtn.onclick = () => {
+                    savedPresets.splice(idx, 1);
+                    localStorage.setItem('vm_saved_presets', JSON.stringify(savedPresets));
+                    renderSavedPresets();
+                };
+                wrap.appendChild(applyBtn);
+                wrap.appendChild(delBtn);
+                savedPresetsGrid.appendChild(wrap);
+            });
+        }
+        renderSavedPresets();
+
+        savePresetBtn.addEventListener('click', () => {
+            const name = presetNameInput.value.trim();
+            if (!name) { showToast('اكتب اسم الفلتر أولاً', true); return; }
+            savedPresets.push({
+                name,
+                config: {
+                    tone: Number(toneSlider.value),
+                    delay: Number(delaySlider.value),
+                    feedback: Number(feedbackSlider.value),
+                    gain: Number(gainSlider.value),
+                    radio: bandFilter ? bandFilter.type === 'bandpass' : false,
+                    robot: robotDepth ? robotDepth.gain.value : 0,
+                    lowFreq: lowFilter ? lowFilter.frequency.value : 320,
+                    highFreq: highFilter ? highFilter.frequency.value : 2600
+                }
+            });
+            localStorage.setItem('vm_saved_presets', JSON.stringify(savedPresets));
+            presetNameInput.value = '';
+            renderSavedPresets();
+            showToast(`تم حفظ الفلتر: ${name}`);
+        });
+
+        window.playBuiltInSFX = function(type) {
+            initAudioContext();
+            const now = audioCtx.currentTime;
+
+            if (type === 'horn') {
+                [261.6, 329.6, 392.0, 523.2].forEach(freq => {
+                    const osc = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now);
+                    g.gain.setValueAtTime(0.18, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+                    osc.connect(g); g.connect(sfxMasterGain); osc.start(now); osc.stop(now + 0.65);
+                });
+            } else if (type === 'whistle') {
+                const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                osc.type = 'sine'; osc.frequency.setValueAtTime(1200, now); osc.frequency.exponentialRampToValueAtTime(2800, now + 0.15);
+                g.gain.setValueAtTime(0.28, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+                osc.connect(g); g.connect(sfxMasterGain); osc.start(now); osc.stop(now + 0.55);
+            } else if (type === 'hype') {
+                [330, 440, 554, 659, 880].forEach((f, idx) => {
+                    const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                    osc.type = 'triangle'; const start = now + idx * 0.08;
+                    osc.frequency.setValueAtTime(f, start); g.gain.setValueAtTime(0.25, start); g.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
+                    osc.connect(g); g.connect(sfxMasterGain); osc.start(start); osc.stop(start + 0.25);
+                });
+            } else if (type === 'notify') {
+                const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                osc.type = 'sine'; osc.frequency.setValueAtTime(880, now); osc.frequency.setValueAtTime(1320, now + 0.1);
+                g.gain.setValueAtTime(0.28, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                osc.connect(g); g.connect(sfxMasterGain); osc.start(now); osc.stop(now + 0.4);
+            } else if (type === 'ring') {
+                [0, 0.25, 1.1, 1.35].forEach(offset => {
+                    const osc1 = audioCtx.createOscillator(); const osc2 = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                    osc1.frequency.value = 440; osc2.frequency.value = 480;
+                    g.gain.setValueAtTime(0.18, now + offset); g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.2);
+                    osc1.connect(g); osc2.connect(g); g.connect(sfxMasterGain);
+                    osc1.start(now + offset); osc2.start(now + offset); osc1.stop(now + offset + 0.2); osc2.stop(now + offset + 0.2);
+                });
+            } else if (type === 'robot_fx') {
+                [520, 780, 390, 960].forEach((f, idx) => {
+                    const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                    osc.type = 'square'; const start = now + idx * 0.07;
+                    osc.frequency.setValueAtTime(f, start); g.gain.setValueAtTime(0.14, start); g.gain.exponentialRampToValueAtTime(0.001, start + 0.065);
+                    osc.connect(g); g.connect(sfxMasterGain); osc.start(start); osc.stop(start + 0.07);
+                });
+            } else if (type === 'alarm') {
+                const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(620, now); osc.frequency.linearRampToValueAtTime(1180, now + 0.28); osc.frequency.linearRampToValueAtTime(620, now + 0.56);
+                g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+                osc.connect(g); g.connect(sfxMasterGain); osc.start(now); osc.stop(now + 0.92);
+            } else if (type === 'laser') {
+                const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(1600, now); osc.frequency.exponentialRampToValueAtTime(180, now + 0.28);
+                g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                osc.connect(g); g.connect(sfxMasterGain); osc.start(now); osc.stop(now + 0.32);
+            } else if (type === 'drum') {
+                const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                osc.type = 'sine'; osc.frequency.setValueAtTime(160, now); osc.frequency.exponentialRampToValueAtTime(38, now + 0.38);
+                g.gain.setValueAtTime(0.65, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+                osc.connect(g); g.connect(sfxMasterGain); osc.start(now); osc.stop(now + 0.44);
+            } else if (type === 'laugh') {
+                [0, 0.14, 0.28, 0.42, 0.56].forEach((offset, i) => {
+                    const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                    osc.type = 'triangle'; const base = 420 + (i % 2) * 140;
+                    osc.frequency.setValueAtTime(base, now + offset); g.gain.setValueAtTime(0.24, now + offset); g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
+                    osc.connect(g); g.connect(sfxMasterGain); osc.start(now + offset); osc.stop(now + offset + 0.13);
+                });
+            } else if (type === 'boom') {
+                const bufferSize = audioCtx.sampleRate * 0.65;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.18));
+                const noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+                const g = audioCtx.createGain(); g.gain.setValueAtTime(0.85, now); g.gain.exponentialRampToValueAtTime(0.01, now + 0.65);
+                noise.connect(g); g.connect(sfxMasterGain); noise.start(now);
+            } else if (type === 'riser') {
+                const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(140, now); osc.frequency.exponentialRampToValueAtTime(1400, now + 1.1);
+                g.gain.setValueAtTime(0.04, now); g.gain.linearRampToValueAtTime(0.26, now + 1.0); g.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+                osc.connect(g); g.connect(sfxMasterGain); osc.start(now); osc.stop(now + 1.18);
+            }
+        };
+
+        function loadSavedClips() {
+            try {
+                const stored = JSON.parse(localStorage.getItem('vm_saved_clips') || '[]');
+                stored.forEach(item => {
+                    customClips.push({ id: item.id, name: item.name, url: item.dataUrl, hotkey: item.hotkey || '', audio: null, isPlaying: false, saved: true });
+                });
+                renderCustomClips();
+            } catch (e) {}
+        }
+
+        function persistSavedClips() {
+            try {
+                const toSave = customClips.filter(c => c.saved).map(c => ({ id: c.id, name: c.name, dataUrl: c.url, hotkey: c.hotkey || '' }));
+                localStorage.setItem('vm_saved_clips', JSON.stringify(toSave));
+            } catch (e) {}
+        }
+
+        audioUpload.addEventListener('change', (e) => {
+            initAudioContext();
+            const files = Array.from(e.target.files);
+            if (!files.length) return;
+            files.forEach(file => {
+                const id = 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                const cleanName = file.name.replace(/\.[^/.]+$/, '');
+                if (file.size <= 1.8 * 1024 * 1024) {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        customClips.push({ id, name: cleanName, url: reader.result, hotkey: '', audio: null, isPlaying: false, saved: true });
+                        persistSavedClips();
+                        renderCustomClips();
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    const url = URL.createObjectURL(file);
+                    customClips.push({ id, name: cleanName, url, hotkey: '', audio: null, isPlaying: false, saved: false });
+                    renderCustomClips();
+                }
+            });
+            showToast(`تمت إضافة ${files.length} مقطع بنجاح`);
+            audioUpload.value = '';
+        });
+
+        function renderCustomClips() {
+            if (customClips.length === 0) { customClipsSection.classList.add('hidden'); return; }
+            customClipsSection.classList.remove('hidden');
+            customClipsGrid.innerHTML = '';
+            customClips.forEach(clip => {
+                const card = document.createElement('div');
+                card.className = "flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-zinc-900 border border-zinc-800";
+                const playBtn = document.createElement('button');
+                playBtn.className = `flex-1 flex items-center gap-2.5 text-right text-sm font-bold truncate py-1 px-2 rounded-xl transition ${clip.isPlaying ? 'text-cyan-400 bg-cyan-500/10' : 'text-zinc-200 hover:text-white'}`;
+                playBtn.innerHTML = `<i class="fa-solid ${clip.isPlaying ? 'fa-circle-stop text-red-400' : 'fa-circle-play text-purple-400'} text-lg shrink-0"></i><span class="truncate">${clip.name}</span>`;
+                playBtn.onclick = () => toggleClip(clip.id);
+
+                const hotkeyInput = document.createElement('input');
+                hotkeyInput.type = 'text'; hotkeyInput.maxLength = 1; hotkeyInput.placeholder = 'زر'; hotkeyInput.value = clip.hotkey || '';
+                hotkeyInput.className = 'w-8 h-8 text-center text-xs font-mono uppercase rounded-lg bg-black/50 border border-zinc-700 text-cyan-400 focus:outline-none focus:border-cyan-400';
+                hotkeyInput.oninput = (ev) => { clip.hotkey = ev.target.value.toLowerCase(); if (clip.saved) persistSavedClips(); };
+
+                const delBtn = document.createElement('button');
+                delBtn.className = "p-2 text-zinc-500 hover:text-red-400 transition";
+                delBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+                delBtn.onclick = () => deleteClip(clip.id);
+
+                card.appendChild(playBtn); card.appendChild(hotkeyInput); card.appendChild(delBtn);
+                customClipsGrid.appendChild(card);
+            });
+        }
+        loadSavedClips();
+
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            const key = e.key.toLowerCase();
+            const map = { '1':'horn','2':'whistle','3':'hype','4':'notify','5':'ring','6':'robot_fx','7':'alarm','8':'laser','9':'drum','0':'laugh','q':'boom','e':'riser' };
+            if (map[key]) playBuiltInSFX(map[key]);
+            else {
+                const matched = customClips.find(c => c.hotkey && c.hotkey === key);
+                if (matched) toggleClip(matched.id);
+            }
+        });
+
+        function toggleClip(id) {
+            initAudioContext();
+            const clip = customClips.find(c => c.id === id);
+            if (!clip) return;
+            if (clip.isPlaying && clip.audio) {
+                clip.audio.pause(); clip.audio.currentTime = 0; clip.isPlaying = false; activeAudioElements.delete(clip);
+            } else {
+                const audioEl = new Audio(clip.url);
+                const track = audioCtx.createMediaElementSource(audioEl);
+                track.connect(sfxMasterGain);
+                audioEl.onended = () => { clip.isPlaying = false; activeAudioElements.delete(clip); renderCustomClips(); };
+                audioEl.play().catch(() => showToast('تعذر تشغيل هذا الملف', true));
+                clip.audio = audioEl; clip.isPlaying = true; activeAudioElements.add(clip);
+            }
+            renderCustomClips();
+        }
+
+        function deleteClip(id) {
+            const idx = customClips.findIndex(c => c.id === id);
+            if (idx === -1) return;
+            const clip = customClips[idx];
+            if (clip.audio) clip.audio.pause();
+            if (!clip.saved) URL.revokeObjectURL(clip.url);
+            activeAudioElements.delete(clip);
+            customClips.splice(idx, 1);
+            persistSavedClips();
+            renderCustomClips();
+        }
+
+        stopAllBtn.addEventListener('click', () => {
+            activeAudioElements.forEach(clip => { if (clip.audio) { clip.audio.pause(); clip.audio.currentTime = 0; } clip.isPlaying = false; });
+            activeAudioElements.clear();
+            renderCustomClips();
+            const ytIframe = document.getElementById('yt-iframe');
+            const ytPlayerWrap = document.getElementById('yt-player-wrap');
+            const ytCloseBtn = document.getElementById('yt-close-btn');
+            if (ytIframe) ytIframe.src = '';
+            if (ytPlayerWrap) ytPlayerWrap.classList.add('hidden');
+            if (ytCloseBtn) ytCloseBtn.classList.add('hidden');
+            showToast('تم إيقاف جميع المقاطع');
+        });
+
+        const ytUrlInput = document.getElementById('yt-url-input');
+        const ytPlayBtn = document.getElementById('yt-play-btn');
+        const ytCloseBtn = document.getElementById('yt-close-btn');
+        const ytPlayerWrap = document.getElementById('yt-player-wrap');
+        const ytIframe = document.getElementById('yt-iframe');
+
+        function extractYouTubeId(url) {
+            const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=|shorts\/)([^#\&\?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[2].length === 11) ? match[2] : null;
+        }
+
+        ytPlayBtn.addEventListener('click', () => {
+            const url = ytUrlInput.value.trim();
+            const videoId = extractYouTubeId(url);
+            if (!videoId) { showToast('الرجاء لصق رابط يوتيوب صحيح', true); return; }
+            initAudioContext();
+            sfxMasterGain.gain.setTargetAtTime(Math.max(Number(sfxVolSlider.value) / 100, 1.0), audioCtx.currentTime, 0.05);
+            ytIframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&playsinline=1&enablejsapi=1`;
+            ytPlayerWrap.classList.remove('hidden');
+            ytCloseBtn.classList.remove('hidden');
+            let directLink = document.getElementById('yt-direct-link');
+            if (!directLink) {
+                directLink = document.createElement('a');
+                directLink.id = 'yt-direct-link';
+                directLink.target = '_blank';
+                directLink.rel = 'noopener noreferrer';
+                directLink.className = 'block text-center text-xs font-bold text-red-400 hover:underline pt-1';
+                ytPlayerWrap.insertAdjacentElement('afterend', directLink);
+            }
+            directLink.href = `https://www.youtube.com/watch?v=${videoId}`;
+            directLink.textContent = 'إذا لم يظهر الصوت أو حظر التضمين، افتح المقطع مباشرة في يوتيوب';
+            showToast('جاري تشغيل مقطع اليوتيوب');
+        });
+
+        ytCloseBtn.addEventListener('click', () => {
+            ytIframe.src = '';
+            ytPlayerWrap.classList.add('hidden');
+            ytCloseBtn.classList.add('hidden');
+            showToast('تم إغلاق مشغل اليوتيوب');
+        });
+    </script>
+</body>
+</html>
